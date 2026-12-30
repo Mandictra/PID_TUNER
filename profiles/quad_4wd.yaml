@@ -1,0 +1,76 @@
+# PID Tuner — Motor Profile: Quad 4WD Robot
+# 4-wheel drive robot with quadrature encoders and H-bridge drivers
+# Example: Rover with 4x DC gear motors
+
+robot_name: "Quad 4WD Rover"
+firmware: "pid_test_v1"
+drive: "differential"     # skid steer: left / right sides
+
+motors:
+  - id: "1"
+    name: "FL"           # Front Left
+    cpr: 748             # 187 PPR * 4 (quadrature) * 1 (gear ratio)
+    gear_ratio: 1.0
+    driver: "h_bridge"
+    pwm_max: 255
+    poles: 14
+    voltage_nom: 12.0
+    limits:
+      rpm_max: 300
+      current_max: 5.0
+      temp_max: 80
+    encoder:
+      type: "quad"
+      cpr_raw: 748
+      polarity: 1
+
+  - id: "2"
+    name: "FR"           # Front Right
+    cpr: 748
+    gear_ratio: 1.0
+    driver: "h_bridge"
+    pwm_max: 255
+    poles: 14
+    voltage_nom: 12.0
+    limits:
+      rpm_max: 300
+      current_max: 5.0
+      temp_max: 80
+    encoder:
+      type: "quad"
+      cpr_raw: 748
+      polarity: -1       # Right side inverted
+
+  - id: "3"
+    name: "RL"           # Rear Left
+    cpr: 748
+    gear_ratio: 1.0
+    driver: "h_bridge"
+    pwm_max: 255
+    poles: 14
+    voltage_nom: 12.0
+    limits:
+      rpm_max: 300
+      current_max: 5.0
+      temp_max: 80
+    encoder:
+      type: "quad"
+      cpr_raw: 748
+      polarity: 1
+
+  - id: "4"
+    name: "RR"           # Rear Right
+    cpr: 748
+    gear_ratio: 1.0
+    driver: "h_bridge"
+    pwm_max: 255
+    poles: 14
+    voltage_nom: 12.0
+    limits:
+      rpm_max: 300
+      current_max: 5.0
+      temp_max: 80
+    encoder:
+      type: "quad"
+      cpr_raw: 748
+      polarity: -1       # Right side inverted

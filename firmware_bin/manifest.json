@@ -1,0 +1,47 @@
+{
+  "files": {
+    "esp32.bin": {
+      "env": "esp32",
+      "bytes": 367744,
+      "sha256": "1994d512ba59a3d7e3b299d6cda258d3cfe882351ffae5e806f153f56833b7fc"
+    },
+    "esp32s3.bin": {
+      "env": "esp32s3",
+      "bytes": 378528,
+      "sha256": "a61a2b57ed1cc853350d7a79b7ec38bddc6cb6ca8ad0591df6f5d63583fee0ac"
+    },
+    "esp32s3_usb.bin": {
+      "env": "esp32s3_usb",
+      "bytes": 378528,
+      "sha256": "d2b7dfe85355fec68aca011c8241cd026e486cede9bafa231591a613b4eefaa4"
+    },
+    "esp32c3_usb.bin": {
+      "env": "esp32c3_usb",
+      "bytes": 399952,
+      "sha256": "75027b4c7d7f4bf4c18e94416af77379fe856921ebe560427ccffe2dedf1e792"
+    },
+    "esp32c3_uart.bin": {
+      "env": "esp32c3_uart",
+      "bytes": 398912,
+      "sha256": "30e9ae522cc8f019b5b31ddf85e1f6fbfdceff0863e431cd79ca0254a0836cbc"
+    },
+    "atmega328p.hex": {
+      "env": "atmega328p",
+      "bytes": 50144,
+      "sha256": "ef45398d9930d08fa3e1cae0f6c1acd1cc9bae52513dcb57a6b93c168d651b6c"
+    },
+    "mega2560.hex": {
+      "env": "mega2560",
+      "bytes": 55642,
+      "sha256": "38add1556a08658e019ee514c294bfb0763cedd61b52e7cddd0982170e76ba50"
+    },
+    "atmega32u4.hex": {
+      "env": "atmega32u4",
+      "bytes": 55122,
+      "sha256": "bd7b04d91166933c4ca1ed041eb0b802051d77895bf5a09d426ff80bb4df1985"
+    }
+  },
+  "firmware": "PID_TEST",
+  "version": "2.0",
+  "built": "2026-12-03T18:10:34+00:00"
+}

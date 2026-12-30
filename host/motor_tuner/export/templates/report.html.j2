@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <title>PID Tuning Report — {{ run.robot_name }} — {{ run.timestamp.strftime('%Y-%m-%d') }}</title>
+  <style>
+/* ─── Design System Tokens ─── */
+:root {
+  /* Surfaces */
+  --surface-page: #f9f9f9;
+  --surface-panel: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-sunken: #f0f0f0;
+
+  /* Inks */
+  --ink-primary: #191919;
+  --ink-secondary: #666666;
+  --ink-muted: #999999;
+
+  /* Series Colors (Categorical - CVD validated) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+
+  /* Status Colors */
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+
+  /* Chrome */
+  --border-hairline: rgba(11,11,11,0.10);
+  --border-strong: rgba(11,11,11,0.20);
+  --gridline: #e7e7e7;
+  --baseline: #c2c2c2;
+  --focus-ring: #257de0;
+
+  /* Typography */
+  --font-ui: system-ui, -apple-system, 'Segoe UI', 'Ubuntu', 'Roboto', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Consolas', monospace;
+  --font-display: 'Space Grotesk', var(--font-ui);
+
+  /* Spacing */
+  --sp-xs: 4px; --sp-sm: 8px; --sp-md: 12px; --sp-lg: 16px; --sp-xl: 20px;
+  --sp-2xl: 24px; --sp-3xl: 32px; --sp-4xl: 40px; --sp-5xl: 48px; --sp-6xl: 64px;
+
+  /* Radius */
+  --rad-sm: 4px; --rad-md: 6px; --rad-lg: 8px; --rad-xl: 12px; --rad-full: 9999px;
+
+  /* Shadows */
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.04), 0 1px 1px rgba(0,0,0,0.03);
+  --shadow-2: 0 4px 8px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.04);
+  --shadow-3: 0 12px 24px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-page: #0b0b0b;
+    --surface-panel: #191919;
+    --surface-elevated: #212121;
+    --surface-sunken: #121212;
+    --ink-primary: #efefef;
+    --ink-secondary: #9c9c9c;
+    --ink-muted: #666666;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+    --border-hairline: rgba(255,255,255,0.10);
+    --border-strong: rgba(255,255,255,0.20);
+    --gridline: #303030;
+    --baseline: #474747;
+    --focus-ring: #338ced;
+  }
+}
+
+[data-theme="dark"] {
+  --surface-page: #0b0b0b;
+  --surface-panel: #191919;
+  --surface-elevated: #212121;
+  --surface-sunken: #121212;
+  --ink-primary: #efefef;
+  --ink-secondary: #9c9c9c;
+  --ink-muted: #666666;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --border-hairline: rgba(255,255,255,0.10);
+  --border-strong: rgba(255,255,255,0.20);
+  --gridline: #303030;
+  --baseline: #474747;
+  --focus-ring: #338ced;
+}
+
+/* ─── Base Styles ─── */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  background: var(--surface-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Layout ─── */
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--sp-3xl) var(--sp-4xl);
+}
+
+@media (max-width: 768px) {
+  .page { padding: var(--sp-2xl) var(--sp-lg); }
+}
+
+/* ─── Header ─── */
+.report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--sp-4xl);
+  padding-bottom: var(--sp-2xl);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.header-left {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-md);
+}
+
+.logo {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, var(--series-1), var(--series-3));
+  border-radius: var(--rad-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 20px;
+}
+
+.report-title h1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.1;
+  margin-bottom: var(--sp-xs);
+}
+
+.subtitle {
+  font-size: 14px;
+  color: var(--ink-secondary);
+  font-weight: 400;
+}
+
+.header-right {
+  text-align: right;
+}
+
+.header-right time {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin-bottom: var(--sp-xs);
+}
+
+.version {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: var(--sp-xs);
+}
+
+.classification {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: var(--rad-full);
+  background: var(--surface-sunken);
+  color: var(--ink-secondary);
+}
+
+/* ─── Verdict Banner ─── */
+.verdict {
+  padding: var(--sp-xl) var(--sp-2xl);
+  border-radius: var(--rad-lg);
+  margin-bottom: var(--sp-3xl);
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.verdict.pass {
+  background: rgba(10, 172, 35, 0.12);
+  color: var(--status-good);
+  border: 1px solid rgba(10, 172, 35, 0.25);
+}
+
+.verdict.fail {
+  background: rgba(220, 60, 61, 0.12);
+  color: var(--status-critical);
+  border: 1px solid rgba(220, 60, 61, 0.25);
+}
+
+.verdict.conditional {
+  background: rgba(251, 179, 21, 0.12);
+  color: var(--status-warning);
+  border: 1px solid rgba(251, 179, 21, 0.25);
+}
+
+/* ─── Section ─── */
+.section {
+  margin-bottom: var(--sp-4xl);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: var(--sp-lg);
+  padding-bottom: var(--sp-sm);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.section-header h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.section-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* ─── Summary Grid ─── */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-md);
+  margin-bottom: var(--sp-2xl);
+}
+
+.metric-card {
+  background: var(--surface-panel);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--rad-lg);
+  padding: var(--sp-lg);
+}
+
+.metric-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-secondary);
+  margin-bottom: var(--sp-xs);
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+
+.metric-unit {
+  font-size: 11px;
+  color: var(--ink-secondary);
+  margin-left: 2px;
+}
+
+.metric-status {
+  margin-top: var(--sp-sm);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-hairline);
+}
+
+/* ─── Tables ─── */
+.table-wrapper {
+  overflow-x: auto;
+  margin: var(--sp-lg) 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.table th,
+.table td {
+  padding: var(--sp-sm) var(--sp-md);
+  text-align: right;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.table th {
+  text-align: center;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 11px;
+  background: var(--surface-sunken);
+  position: sticky;
+  top: 0;
+}
+
+.table td.left { text-align: left; }
+.table td.center { text-align: center; }
+.table td.value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.table tbody tr:hover td {
+  background: var(--surface-sunken);
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--rad-full);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.status-chip.pass {
+  background: rgba(10, 172, 35, 0.15);
+  color: var(--status-good);
+}
+.status-chip.fail {
+  background: rgba(220, 60, 61, 0.15);
+  color: var(--status-critical);
+}
+.status-chip.warning {
+  background: rgba(251, 179, 21, 0.15);
+  color: var(--status-warning);
+}
+
+/* ─── Plot Containers ─── */
+.plot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: var(--sp-xl);
+  margin: var(--sp-xl) 0;
+}
+
+.plot-card {
+  background: var(--surface-panel);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--rad-lg);
+  overflow: hidden;
+}
+
+.plot-card-header {
+  padding: var(--sp-md) var(--sp-lg);
+  border-bottom: 1px solid var(--border-hairline);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.plot-card img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ─── Details ─── */
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--sp-lg);
+}
+
+.detail-card {
+  background: var(--surface-panel);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--rad-lg);
+  padding: var(--sp-lg);
+}
+
+.detail-card h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: var(--sp-md);
+  padding-bottom: var(--sp-sm);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--sp-xs) 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.detail-row:last-child { border-bottom: none; }
+.detail-label { color: var(--ink-secondary); }
+.detail-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ─── Code Blocks (Export Tabs) ─── */
+.export-tabs {
+  margin-top: var(--sp-lg);
+}
+
+.tab-buttons {
+  display: flex;
+  gap: var(--sp-xs);
+  margin-bottom: var(--sp-md);
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: var(--sp-sm) var(--sp-md);
+  border: 1px solid var(--border-hairline);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--rad-md);
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.tab-btn:hover {
+  background: var(--surface-sunken);
+  color: var(--ink-primary);
+}
+
+.tab-btn.active {
+  background: var(--series-1);
+  border-color: var(--series-1);
+  color: white;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+  animation: fadeIn 150ms ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.code-block {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--rad-lg);
+  padding: var(--sp-lg);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-primary);
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* ─── Collapsible Sections ─── */
+.collapsible {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--rad-lg);
+  overflow: hidden;
+  margin-bottom: var(--sp-md);
+}
+
+.collapsible summary {
+  padding: var(--sp-md) var(--sp-lg);
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--surface-sunken);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.collapsible summary::-webkit-details-marker { display: none; }
+.collapsible summary::after {
+  content: '▼';
+  font-size: 10px;
+  color: var(--ink-muted);
+  transition: transform 150ms ease;
+}
+.collapsible[open] summary::after { transform: rotate(180deg); }
+
+.collapsible-content {
+  padding: var(--sp-lg);
+}
+
+/* ─── Footer ─── */
+.report-footer {
+  margin-top: var(--sp-6xl);
+  padding-top: var(--sp-2xl);
+  border-top: 1px solid var(--border-hairline);
+  text-align: center;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* ─── Print Styles ─── */
+@media print {
+  .no-print { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  body { background: white; }
+  .section { break-inside: avoid; }
+  .plot-card { break-inside: avoid; }
+  .table { page-break-inside: auto; }
+  .table tr { page-break-inside: avoid; }
+  .table thead { display: table-header-group; }
+}
+
+/* ─── Theme Toggle (Interactive) ─── */
+.theme-toggle {
+  position: fixed;
+  top: var(--sp-lg);
+  right: var(--sp-lg);
+  z-index: 1000;
+  padding: var(--sp-sm) var(--sp-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-panel);
+  border-radius: var(--rad-md);
+  font-size: 12px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+  <button class="theme-toggle no-print" onclick="toggleTheme()" aria-label="Toggle theme">
+    🌓 Theme
+  </button>
+
+  <main class="page">
+    <!-- ─── Header ─── -->
+    <header class="report-header">
+      <div class="header-left">
+        <div class="logo" aria-hidden="true">PID</div>
+        <div class="report-title">
+          <h1>PID Tuning Report</h1>
+          <p class="subtitle">{{ run.robot_name }} — {{ run.profile.name }}</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <time datetime="{{ timestamp_iso }}">{{ timestamp_str }}</time>
+        <span class="version">Dashboard v{{ run.dashboard_version }} • Firmware v{{ run.firmware_version }}</span>
+        <span class="classification">INTERNAL</span>
+      </div>
+    </header>
+
+    <!-- ─── Executive Summary ─── -->
+    <section class="section" id="summary">
+      <div class="section-header">
+        <h2>1. Executive Summary</h2>
+      </div>
+
+      <div class="verdict {{ verdict_class }}">{{ verdict }}</div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Overall Verdict</div>
+          <div class="metric-value">{{ verdict }}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Motors Tested</div>
+          <div class="metric-value">{{ motors_tested | join(', ') }}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Directions</div>
+          <div class="metric-value">{{ directions_tested | join(' / ') }}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Max Overshoot</div>
+          <div class="metric-value">{{ max_overshoot | format_num(1) }}<span class="metric-unit">%</span></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Max Ripple</div>
+          <div class="metric-value">{{ max_ripple | format_num(1) }}<span class="metric-unit">RPM</span></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Max Settle Time</div>
+          <div class="metric-value">{{ max_settle | format_num(2) }}<span class="metric-unit">s</span></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Min Phase Margin</div>
+          <div class="metric-value">{{ min_phase_margin | format_num(1) if min_phase_margin else '—' }}<span class="metric-unit">°</span></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Min Gain Margin</div>
+          <div class="metric-value">{{ min_gain_margin | format_num(1) if min_gain_margin else '—' }}<span class="metric-unit">dB</span></div>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-card">
+          <h3>Test Configuration</h3>
+          <div class="detail-row"><span class="detail-label">Robot</span><span class="detail-value">{{ run.robot_name }}</span></div>
+          <div class="detail-row"><span class="detail-label">Profile</span><span class="detail-value">{{ run.profile.name }}</span></div>
+          <div class="detail-row"><span class="detail-label">CPR</span><span class="detail-value">{{ run.profile.cpr }}</span></div>
+          <div class="detail-row"><span class="detail-label">Gear Ratio</span><span class="detail-value">{{ run.profile.gear_ratio }}</span></div>
+          <div class="detail-row"><span class="detail-label">Driver</span><span class="detail-value">{{ run.profile.driver }}</span></div>
+          <div class="detail-row"><span class="detail-label">PWM Max</span><span class="detail-value">{{ run.profile.pwm_max }}</span></div>
+          <div class="detail-row"><span class="detail-label">Voltage</span><span class="detail-value">{{ run.profile.voltage_nom }}V</span></div>
+        </div>
+        <div class="detail-card">
+          <h3>Software Versions</h3>
+          <div class="detail-row"><span class="detail-label">Dashboard</span><span class="detail-value">{{ run.dashboard_version }}</span></div>
+          <div class="detail-row"><span class="detail-label">Firmware</span><span class="detail-value">{{ run.firmware_version }}</span></div>
+          <div class="detail-row"><span class="detail-label">Profile Hash</span><span class="detail-value">{{ profile_hash }}</span></div>
+          <div class="detail-row"><span class="detail-label">Operator</span><span class="detail-value">{{ run.operator }}</span></div>
+          <div class="detail-row"><span class="detail-label">Generated</span><span class="detail-value">{{ generation_time[:19].replace('T', ' ') }}</span></div>
+        </div>
+      </div>
+
+      {% if run.notes %}
+      <div class="detail-card" style="margin-top: var(--sp-lg);">
+        <h3>Operator Notes</h3>
+        <p style="white-space: pre-wrap;">{{ run.notes }}</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- ─── Identification Results ─── -->
+    <section class="section" id="identification">
+      <div class="section-header">
+        <h2>2. System Identification</h2>
+        <span class="section-meta">FOPDT model: ω = K·(PWM - PWM₀) / (τs + 1) · e⁻ᴸˢ</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="left">Motor</th>
+              <th class="center">Dir</th>
+              <th>K (RPM/PWM)</th>
+              <th>PWM₀</th>
+              <th>τ (s)</th>
+              <th>L (s)</th>
+              <th>Fit RMS</th>
+              <th>Lin Err</th>
+              <th>Levels</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for id in run.identifications %}
+            <tr>
+              <td class="left">{{ id.motor }}</td>
+              <td class="center">{{ id.direction }}</td>
+              <td class="value">{{ id.K | format_num(4) }}</td>
+              <td class="value">{{ id.pwm0 | format_num(1) }}</td>
+              <td class="value">{{ id.tau | format_num(3) }}</td>
+              <td class="value">{{ id.L | format_num(3) }}</td>
+              <td class="value">{{ id.fit_rms | format_num(2) }}</td>
+              <td class="value">{{ id.lin_err_rpm | format_num(2) }}</td>
+              <td class="center">{{ id.levels_tested | join(', ') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if run.identifications %}
+      <div class="plot-grid">
+        {% for id in run.identifications %}
+        <div class="plot-card">
+          <div class="plot-card-header">Motor {{ id.motor }} {{ id.direction }} — Step Response & FOPDT Fit</div>
+          {% if id.plot_uri %}<img src="{{ id.plot_uri }}" alt="Open-loop step responses and FOPDT fit, motor {{ id.motor }} {{ id.direction }}" />{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- ─── Tuning Results ─── -->
+    <section class="section" id="tuning">
+      <div class="section-header">
+        <h2>3. Controller Tuning</h2>
+        <span class="section-meta">PI from the identified FOPDT model; margins computed on the model</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="left">Motor</th>
+              <th class="center">Dir</th>
+              <th>Method</th>
+              <th>τc (s)</th>
+              <th>Kp</th>
+              <th>Ki</th>
+              <th>Kd</th>
+              <th>FF</th>
+              <th>Offset</th>
+              <th>GM (dB)</th>
+              <th>PM (°)</th>
+              <th>DM (s)</th>
+              <th>Ms</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in run.tunings %}
+            <tr>
+              <td class="left">{{ t.motor }}</td>
+              <td class="center">{{ t.direction }}</td>
+              <td class="center">{{ t.method }}</td>
+              <td class="value">{{ t.tau_c | format_num(3) }}</td>
+              <td class="value">{{ t.Kp | format_num(3) }}</td>
+              <td class="value">{{ t.Ki | format_num(3) }}</td>
+              <td class="value">{{ t.Kd | format_num(3) }}</td>
+              <td class="value">{{ t.FF | format_num(3) }}</td>
+              <td class="value">{{ t.Offset | format_num(1) }}</td>
+              <td class="value">{{ t.gain_margin_db | format_num(1) if t.gain_margin_db else '—' }}</td>
+              <td class="value">{{ t.phase_margin_deg | format_num(1) if t.phase_margin_deg else '—' }}</td>
+              <td class="value">{{ t.delay_margin_s | format_num(3) if t.delay_margin_s else '—' }}</td>
+              <td class="value">{{ t.sensitivity_peak | format_num(2) if t.sensitivity_peak else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─── Verification Results ─── -->
+    <section class="section" id="verification">
+      <div class="section-header">
+        <h2>4. Closed-Loop Verification</h2>
+        <span class="section-meta">Step response 0 → target RPM with current gains</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="left">Motor</th>
+              <th class="center">Dir</th>
+              <th>Target</th>
+              <th>Rise 90%</th>
+              <th>Overshoot</th>
+              <th>Settle</th>
+              <th>Ripple pp</th>
+              <th>Final</th>
+              <th>Error</th>
+              <th>Detune</th>
+              <th>FF Opt</th>
+              <th class="center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in run.verifications %}
+            <tr>
+              <td class="left">{{ v.motor }}</td>
+              <td class="center">{{ v.direction }}</td>
+              <td class="value">{{ v.target_rpm | format_num(1) }}</td>
+              <td class="value">{{ v.rise_90_s | format_num(2) if v.rise_90_s else '—' }}</td>
+              <td class="value">{{ v.overshoot_pct | format_num(1) }}</td>
+              <td class="value">{{ v.settle_s | format_num(2) }}</td>
+              <td class="value">{{ v.ripple_pp_rpm | format_num(1) }}</td>
+              <td class="value">{{ v.final_rpm | format_num(1) }}</td>
+              <td class="value">{{ v.steady_error_rpm | format_num(1) }}</td>
+              <td class="center">{{ v.detune_rounds }}</td>
+              <td class="center">{% if v.ff_optimized %}✓{% else %}—{% endif %}</td>
+              <td class="center">
+                <span class="status-chip {% if v.passed %}pass{% else %}fail{% endif %}">
+                  {% if v.passed %}PASS{% else %}FAIL{% endif %}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if run.verifications %}
+      <div class="plot-grid">
+        {% for v in run.verifications %}
+        <div class="plot-card">
+          <div class="plot-card-header">Motor {{ v.motor }} {{ v.direction }} — Closed-Loop Step</div>
+          {% if v.plot_uri %}<img src="{{ v.plot_uri }}" alt="Closed-loop step response, motor {{ v.motor }} {{ v.direction }}" />{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- ─── Speed Sweep ─── -->
+    {% if run.sweep %}
+    <section class="section" id="sweep">
+      <div class="section-header">
+        <h2>5. Speed Sweep</h2>
+        <span class="section-meta">Closed-loop steps at multiple speeds, forward and reverse</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="center">Speed</th>
+              <th class="center">Dir</th>
+              {% for motor in run.sweep_motors %}
+              <th class="center">{{ motor }}</th>
+              {% endfor %}
+              <th class="center">Spread</th>
+              <th class="center">Worst Miss</th>
+              <th class="center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in run.sweep %}
+            <tr>
+              <td class="value">{{ row.speed | format_num(0) }}</td>
+              <td class="center">{{ row.direction }}</td>
+              {% for motor in run.sweep_motors %}
+              <td class="value">{{ row.finals.get(motor) | format_num(1) }}</td>
+              {% endfor %}
+              <td class="value">{{ row.spread | format_num(1) }}</td>
+              <td class="value">{{ row.worst_miss | format_num(1) }}</td>
+              <td class="center">
+                <span class="status-chip {% if row.flagged %}fail{% else %}pass{% endif %}">{% if row.flagged %}CHECK{% else %}OK{% endif %}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- ─── Stability Analysis ─── -->
+    <section class="section" id="stability">
+      <div class="section-header">
+        <h2>6. Stability Analysis</h2>
+        <span class="section-meta">Robustness margins from the identified model and the applied gains</span>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-card">
+          <h3>Gain Margin</h3>
+          {% for t in run.tunings %}
+          <div class="detail-row"><span class="detail-label">{{ t.motor }}{{ t.direction }}</span><span class="detail-value">{{ t.gain_margin_db | format_num(1) if t.gain_margin_db else '—' }} dB</span></div>
+          {% endfor %}
+        </div>
+        <div class="detail-card">
+          <h3>Phase Margin</h3>
+          {% for t in run.tunings %}
+          <div class="detail-row"><span class="detail-label">{{ t.motor }}{{ t.direction }}</span><span class="detail-value">{{ t.phase_margin_deg | format_num(1) if t.phase_margin_deg else '—' }} °</span></div>
+          {% endfor %}
+        </div>
+        <div class="detail-card">
+          <h3>Delay Margin</h3>
+          {% for t in run.tunings %}
+          <div class="detail-row"><span class="detail-label">{{ t.motor }}{{ t.direction }}</span><span class="detail-value">{{ t.delay_margin_s | format_num(3) if t.delay_margin_s else '—' }} s</span></div>
+          {% endfor %}
+        </div>
+        <div class="detail-card">
+          <h3>Sensitivity Peak (Ms)</h3>
+          {% for t in run.tunings %}
+          <div class="detail-row"><span class="detail-label">{{ t.motor }}{{ t.direction }}</span><span class="detail-value">{{ t.sensitivity_peak | format_num(2) if t.sensitivity_peak else '—' }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Gain Comparison ─── -->
+    {% if run.comparison %}
+    <section class="section" id="comparison">
+      <div class="section-header">
+        <h2>7. Gain Comparison (A/B)</h2>
+        <span class="section-meta">Previous run: {{ run.previous_run_id }} vs Current</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="left">Motor</th>
+              <th class="center">Dir</th>
+              <th colspan="2">Kp</th>
+              <th colspan="2">Ki</th>
+              <th colspan="2">Kd</th>
+              <th colspan="2">FF</th>
+              <th colspan="2">Offset</th>
+            </tr>
+            <tr>
+              <th class="left"></th>
+              <th class="center"></th>
+              <th>Before</th><th>After</th>
+              <th>Before</th><th>After</th>
+              <th>Before</th><th>After</th>
+              <th>Before</th><th>After</th>
+              <th>Before</th><th>After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m, data in run.comparison.items() %}
+            {% for dir in ['F', 'R'] %}
+            <tr>
+              <td class="left">{{ m }}</td>
+              <td class="center">{{ dir }}</td>
+              <td class="value">{{ data[dir].before.Kp | format_num(3) }}</td>
+              <td class="value">{{ data[dir].after.Kp | format_num(3) }}</td>
+              <td class="value">{{ data[dir].before.Ki | format_num(3) }}</td>
+              <td class="value">{{ data[dir].after.Ki | format_num(3) }}</td>
+              <td class="value">{{ data[dir].before.Kd | format_num(3) }}</td>
+              <td class="value">{{ data[dir].after.Kd | format_num(3) }}</td>
+              <td class="value">{{ data[dir].before.FF | format_num(3) }}</td>
+              <td class="value">{{ data[dir].after.FF | format_num(3) }}</td>
+              <td class="value">{{ data[dir].before.Offset | format_num(1) }}</td>
+              <td class="value">{{ data[dir].after.Offset | format_num(1) }}</td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- ─── Exports ─── -->
+    <section class="section" id="exports">
+      <div class="section-header">
+        <h2>8. Export Artifacts</h2>
+        <span class="section-meta">All formats included in ZIP download</span>
+      </div>
+
+      <div class="export-tabs">
+        <div class="tab-buttons">
+          <button class="tab-btn active" onclick="showTab('c')">C Header</button>
+          <button class="tab-btn" onclick="showTab('arduino')">Arduino</button>
+          <button class="tab-btn" onclick="showTab('stm32')">STM32 HAL</button>
+          <button class="tab-btn" onclick="showTab('micropython')">MicroPython</button>
+          <button class="tab-btn" onclick="showTab('ros2')">ROS 2 YAML</button>
+          <button class="tab-btn" onclick="showTab('json')">JSON</button>
+        </div>
+
+        <div id="tab-c" class="tab-panel active">
+          <pre class="code-block"><code>{{ exports.c_header }}</code></pre>
+        </div>
+        <div id="tab-arduino" class="tab-panel">
+          <pre class="code-block"><code>{{ exports.arduino }}</code></pre>
+        </div>
+        <div id="tab-stm32" class="tab-panel">
+          <pre class="code-block"><code>{{ exports.stm32_h }}</code></pre>
+        </div>
+        <div id="tab-micropython" class="tab-panel">
+          <pre class="code-block"><code>{{ exports.micropython }}</code></pre>
+        </div>
+        <div id="tab-ros2" class="tab-panel">
+          <pre class="code-block"><code>{{ exports.ros2 }}</code></pre>
+        </div>
+        <div id="tab-json" class="tab-panel">
+          <pre class="code-block"><code>{{ exports.json }}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Appendix ─── -->
+    <section class="section" id="appendix">
+      <div class="section-header">
+        <h2>9. Appendix</h2>
+      </div>
+
+      <details class="collapsible">
+        <summary>Full Configuration (YAML)</summary>
+        <div class="collapsible-content">
+          <pre class="code-block"><code>{{ exports.config_yaml }}</code></pre>
+        </div>
+      </details>
+
+      <details class="collapsible">
+        <summary>Identification Data (JSON)</summary>
+        <div class="collapsible-content">
+          <pre class="code-block"><code>{{ exports.identification_json }}</code></pre>
+        </div>
+      </details>
+
+      <details class="collapsible">
+        <summary>Verification Data (JSON)</summary>
+        <div class="collapsible-content">
+          <pre class="code-block"><code>{{ exports.verification_json }}</code></pre>
+        </div>
+      </details>
+    </section>
+
+    <!-- ─── Footer ─── -->
+    <footer class="report-footer">
+      <p>Generated by PID Tuner v{{ run.dashboard_version }} • Profile: {{ run.profile.name }} • {{ timestamp_str }}</p>
+    </footer>
+  </main>
+
+  <script>
+    // Theme toggle
+    function toggleTheme() {
+      const html = document.documentElement;
+      const current = html.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : current === 'light' ? '' : 'dark';
+      html.setAttribute('data-theme', next || 'system');
+      localStorage.setItem('pid-tuner-theme', next || 'system');
+    }
+
+    // Load saved theme
+    (function() {
+      const saved = localStorage.getItem('pid-tuner-theme') || 'system';
+      document.documentElement.setAttribute('data-theme', saved === 'system' ? '' : saved);
+    })();
+
+    // Tab switching
+    function showTab(id) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelector('.tab-btn[onclick*="' + id + '"]').classList.add('active');
+      document.getElementById('tab-' + id).classList.add('active');
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '?' && e.target.tagName !== 'INPUT') {
+        alert('Keyboard Shortcuts:\\n' +
+          'T - Toggle theme\\n' +
+          '1-8 - Jump to section\\n' +
+          'Esc - Close this dialog');
+      }
+    });
+  </script>
+</body>
+</html>

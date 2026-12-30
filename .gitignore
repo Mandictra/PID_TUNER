@@ -1,0 +1,19 @@
+.venv/
+.venv-fw/
+.pio-core/
+firmware/.pio/
+build/
+dist/
+flash_tools/
+__pycache__/
+.pytest_cache/
+*.pyc
+packaging/pid_tuner.ico
+data/
+
+
+# LaTeX build leftovers
+docs/manual/*.aux
+docs/manual/*.log
+docs/manual/*.out
+docs/manual/*.toc

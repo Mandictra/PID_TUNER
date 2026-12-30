@@ -1,0 +1,18 @@
+# PID Tuner dependencies (same as pyproject.toml)
+# Core UI
+PySide6>=6.6.1
+pyqtgraph>=0.13.5
+
+# Report Generation
+Jinja2>=3.1.0
+# Optional PDF backend (needs GTK on Windows); without it PDFs are printed with headless Edge/Chrome
+# weasyprint>=60.0
+
+# Data & Config
+pyyaml>=6.0
+jsonschema>=4.20.0
+numpy>=1.24.0
+
+# Serial & Transport
+pyserial>=3.5
+

@@ -1,0 +1,214 @@
+/* ─── PID Tuner Report — Print CSS ─── */
+/* Optimized for WeasyPrint / Chrome headless PDF generation */
+
+@page {
+  size: A4;
+  margin: 20mm;
+  @top-center {
+    content: "PID Tuning Report — {{ run.robot_name }}";
+    font-size: 8pt;
+    color: #666666;
+    font-family: system-ui, sans-serif;
+  }
+  @bottom-center {
+    content: "Page " counter(page) " of " counter(pages);
+    font-size: 8pt;
+    color: #666666;
+    font-family: system-ui, sans-serif;
+  }
+  @bottom-right {
+    content: "{{ timestamp_str }} • v{{ run.dashboard_version }}";
+    font-size: 7pt;
+    color: #999999;
+    font-family: system-ui, sans-serif;
+  }
+}
+
+/* ─── Base ─── */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: auto;
+  background: white !important;
+  color: #191919 !important;
+}
+
+.page {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* ─── Hide Interactive Elements ─── */
+.no-print,
+.theme-toggle,
+.tab-buttons,
+.collapsible summary::after {
+  display: none !important;
+}
+
+/* ─── Typography ─── */
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", "Ubuntu", "Roboto", sans-serif;
+  font-size: 10pt;
+  line-height: 1.5;
+  color: #191919;
+}
+
+h1 { font-size: 18pt; font-weight: 600; color: #191919; margin: 0 0 4pt; page-break-after: avoid; }
+h2 { font-size: 14pt; font-weight: 600; color: #191919; margin: 12pt 0 6pt; border-bottom: 1pt solid #c2c2c2; padding-bottom: 2pt; page-break-after: avoid; }
+h3 { font-size: 11pt; font-weight: 600; color: #191919; margin: 8pt 0 4pt; page-break-after: avoid; }
+
+p { margin: 4pt 0; }
+
+/* ─── Header ─── */
+.report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24pt;
+  padding-bottom: 12pt;
+  border-bottom: 1pt solid #e7e7e7;
+  page-break-after: avoid;
+}
+
+.header-left { display: flex; align-items: baseline; gap: 12pt; }
+.logo { display: none; }  /* Skip logo in print */
+.report-title h1 { font-size: 20pt; margin: 0; }
+.subtitle { font-size: 11pt; color: #666666; font-weight: 400; }
+
+.header-right { text-align: right; }
+.header-right time { display: block; font-family: "JetBrains Mono", monospace; font-size: 10pt; color: #666666; margin-bottom: 4pt; }
+.version { display: block; font-size: 9pt; color: #999999; margin-bottom: 4pt; }
+.classification { display: inline-block; font-size: 8pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 6px; border-radius: 999px; background: #f0f0f0; color: #666666; }
+
+/* ─── Verdict ─── */
+.verdict {
+  padding: 12pt 24pt;
+  border-radius: 6pt;
+  margin-bottom: 24pt;
+  text-align: center;
+  font-weight: 600;
+  font-size: 14pt;
+  page-break-after: avoid;
+}
+
+.verdict.pass { background: rgba(10, 172, 35, 0.12); color: #0aac23; border: 1pt solid rgba(10, 172, 35, 0.25); }
+.verdict.fail { background: rgba(220, 60, 61, 0.12); color: #dc3c3d; border: 1pt solid rgba(220, 60, 61, 0.25); }
+.verdict.conditional { background: rgba(251, 179, 21, 0.12); color: #fbb315; border: 1pt solid rgba(251, 179, 21, 0.25); }
+
+/* ─── Section ─── */
+.section { margin-bottom: 32pt; page-break-inside: avoid; }
+.section-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12pt; padding-bottom: 6pt; border-bottom: 1pt solid #e7e7e7; }
+.section-header h2 { margin: 0; font-size: 14pt; }
+.section-meta { font-size: 9pt; color: #999999; }
+
+/* ─── Metrics Grid ─── */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12pt;
+  margin-bottom: 24pt;
+}
+
+.metric-card {
+  background: white;
+  border: 1pt solid #e7e7e7;
+  border-radius: 6pt;
+  padding: 12pt;
+  page-break-inside: avoid;
+}
+
+.metric-label { font-size: 8pt; font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; color: #666666; margin-bottom: 4pt; }
+.metric-value { font-family: "JetBrains Mono", monospace; font-size: 18pt; font-weight: 500; font-variant-numeric: tabular-nums; color: #191919; line-height: 1.2; }
+.metric-unit { font-size: 9pt; color: #666666; margin-left: 2px; }
+.metric-status { margin-top: 6pt; height: 3pt; border-radius: 1.5pt; background: #e7e7e7; }
+
+/* ─── Tables ─── */
+.table-wrapper { overflow: visible; margin: 12pt 0; page-break-inside: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 8.5pt; page-break-inside: auto; }
+.table th, .table td { padding: 4pt 6pt; text-align: right; border: 1pt solid #e7e7e7; }
+.table th { text-align: center; font-weight: 600; color: #666666; text-transform: uppercase; letter-spacing: 0.03em; font-size: 8pt; background: #f0f0f0; }
+.table td.left { text-align: left; }
+.table td.center { text-align: center; }
+.table td.value { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.table tbody tr { page-break-inside: avoid; page-break-after: auto; }
+.table thead { display: table-header-group; }
+.table tfoot { display: table-footer-group; }
+
+.status-chip {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 8pt;
+  font-weight: 500;
+}
+.status-chip.pass { background: rgba(10, 172, 35, 0.15); color: #0aac23; }
+.status-chip.fail { background: rgba(220, 60, 61, 0.15); color: #dc3c3d; }
+.status-chip.warning { background: rgba(251, 179, 21, 0.15); color: #fbb315; }
+
+/* ─── Details Grid ─── */
+.details-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16pt; }
+.detail-card { background: white; border: 1pt solid #e7e7e7; border-radius: 6pt; padding: 12pt; page-break-inside: avoid; }
+.detail-card h3 { font-size: 10pt; font-weight: 600; margin-bottom: 8pt; padding-bottom: 4pt; border-bottom: 1pt solid #e7e7e7; }
+.detail-row { display: flex; justify-content: space-between; padding: 2pt 0; border-bottom: 1pt solid #e7e7e7; }
+.detail-row:last-child { border-bottom: none; }
+.detail-label { color: #666666; }
+.detail-value { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+
+/* ─── Plot Cards ─── */
+.plot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16pt; margin: 16pt 0; }
+.plot-card { background: white; border: 1pt solid #e7e7e7; border-radius: 6pt; overflow: hidden; page-break-inside: avoid; }
+.plot-card-header { padding: 8pt 12pt; border-bottom: 1pt solid #e7e7e7; font-weight: 600; font-size: 9pt; }
+.plot-card img { width: 100%; height: auto; display: block; }
+
+/* ─── Export Tabs (Print: Show All) ─── */
+.export-tabs { margin-top: 12pt; }
+.tab-panel { display: block !important; page-break-before: always; }
+.tab-panel:first-child { page-break-before: auto; }
+
+.code-block {
+  background: #f0f0f0;
+  border: 1pt solid #e7e7e7;
+  border-radius: 6pt;
+  padding: 12pt;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8.5pt;
+  line-height: 1.5;
+  color: #191919;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  page-break-inside: auto;
+}
+
+/* ─── Collapsible (Print: All Open) ─── */
+.collapsible { border: 1pt solid #e7e7e7; border-radius: 6pt; margin-bottom: 12pt; page-break-inside: avoid; }
+.collapsible summary { display: none; }
+.collapsible[open] summary { display: none; }
+.collapsible-content { padding: 12pt; }
+
+/* ─── Footer ─── */
+.report-footer {
+  margin-top: 48pt;
+  padding-top: 16pt;
+  border-top: 1pt solid #e7e7e7;
+  text-align: center;
+  font-size: 8pt;
+  color: #999999;
+}
+
+/* ─── Links ─── */
+a { color: #257de0; text-decoration: none; }
+a::after { content: " (" attr(href) ")"; font-size: 8pt; color: #999; }
+
+/* ─── Color Utility (Print) ─── */
+@media print {
+  .verdict.pass { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .verdict.fail { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .verdict.conditional { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .status-chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .code-block { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -1,0 +1,42 @@
+# PID Tuner — Motor Profile: Differential Drive Rover
+# 2-wheel differential drive with quadrature encoders
+# Example: Small rover with 48 CPR encoders and 30:1 gearboxes
+
+robot_name: "Differential Rover"
+firmware: "pid_test_v1"
+drive: "differential"     # left / right sides; motor count is set in Robot Setup
+
+motors:
+  - id: "1"
+    name: "LEFT"
+    cpr: 1440              # effective counts per output revolution (12 PPR x4 quadrature x 30:1)
+    gear_ratio: 30.0
+    driver: "h_bridge"
+    pwm_max: 255
+    poles: 12
+    voltage_nom: 12.0
+    limits:
+      rpm_max: 200         # Output shaft
+      current_max: 5.0
+      temp_max: 80
+    encoder:
+      type: "quad"
+      cpr_raw: 48          # Raw encoder CPR before gearbox
+      polarity: 1
+
+  - id: "2"
+    name: "RIGHT"
+    cpr: 1440
+    gear_ratio: 30.0
+    driver: "h_bridge"
+    pwm_max: 255
+    poles: 12
+    voltage_nom: 12.0
+    limits:
+      rpm_max: 200
+      current_max: 5.0
+      temp_max: 80
+    encoder:
+      type: "quad"
+      cpr_raw: 48
+      polarity: -1         # Right motor inverted for differential drive

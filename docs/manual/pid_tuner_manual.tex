@@ -1,0 +1,1068 @@
+% =====================================================================
+%  PID Tuner: User Manual
+%  Compile with pdfLaTeX (TeXstudio: F5 "Build & View").
+%  Screenshots are in the figures/ folder next to this file.
+% =====================================================================
+\documentclass[11pt,a4paper]{report}
+
+% ---------- encoding and fonts ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{microtype}
+
+% ---------- layout ----------
+\usepackage[a4paper,margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ---------- content ----------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage[table]{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- colours ----------
+\definecolor{accent}{HTML}{1D5FA6}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnfr}{HTML}{C77700}
+\definecolor{tipbg}{HTML}{EAF2FB}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+% ---------- headings ----------
+\titleformat{\chapter}[hang]{\Huge\bfseries\color{accent}}{\thechapter}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+% ---------- header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small PID Tuner: User Manual}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- code ----------
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{black!15},
+  framesep=4pt, xleftmargin=4pt, xrightmargin=4pt,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, showstringspaces=false,
+  upquote=true
+}
+
+% ---------- helper macros ----------
+\newcommand{\app}{\textsf{PID Tuner}}
+\newcommand{\key}[1]{\tikz[baseline=(k.base)]\node[draw=black!45,fill=black!4,rounded corners=1.5pt,
+  inner xsep=3pt,inner ysep=1.5pt,font=\ttfamily\footnotesize](k){#1};}
+\newcommand{\menu}[1]{\textsf{#1}}
+\newcommand{\then}{\,$\triangleright$\,}
+\newcommand{\btn}[1]{\textsf{\textbf{#1}}}
+\newcommand{\field}[1]{\textsf{#1}}
+\newcommand{\rpm}{\,rpm}
+
+\newtcolorbox{warning}[1][Safety]{enhanced,breakable,colback=warnbg,colframe=warnfr,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title={\textbf{#1}},coltitle=white,fonttitle=\small\bfseries}
+\newtcolorbox{tip}[1][Tip]{enhanced,breakable,colback=tipbg,colframe=accent,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title={\textbf{#1}},coltitle=white,fonttitle=\small\bfseries}
+
+\newcommand{\screenshot}[3][\linewidth]{%
+  \begin{figure}[htbp]\centering
+  \fcolorbox{black!25}{white}{\includegraphics[width=\dimexpr#1-2\fboxsep-2\fboxrule\relax]{#2}}
+  \caption{#3}\label{fig:#2}\end{figure}}
+
+% =====================================================================
+\begin{document}
+
+% ---------- title page ----------
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\color{accent}\rule{\linewidth}{1.2pt}}\\[14pt]
+  {\Huge\bfseries PID Tuner}\\[8pt]
+  {\LARGE Motor PID Tuning Dashboard}\\[14pt]
+  {\color{accent}\rule{\linewidth}{1.2pt}}\\[30pt]
+  {\Large User Manual}\\[6pt]
+  {\large Version 1.0}\\[50pt]
+  \includegraphics[width=0.85\linewidth]{main_step}\\[40pt]
+  \vfill
+  {\large \today}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% =====================================================================
+\chapter{Introduction}
+
+\app{} is a desktop program for tuning the speed controllers of DC motors that have
+encoders, such as the wheel motors of a mobile robot. It connects to a microcontroller
+board running its own \texttt{PID\_TEST} test firmware over a USB cable, shows
+the speed of every motor live, and helps you find good controller gains, either by hand
+or automatically.
+
+When tuning is finished, \app{} saves the gains in formats you can paste straight into
+your robot's firmware, and it can produce a test report as HTML and PDF.
+
+\section{What the program does}
+
+\begin{itemize}
+  \item \textbf{Live view.} The measured speed of each motor and the target speed, plotted
+        20 times per second.
+  \item \textbf{Manual tuning.} Set a target speed and change the gains while you watch
+        the motors respond.
+  \item \textbf{Autotune.} The program tests each motor, builds a mathematical model of it,
+        computes gains, checks them on the real motor and corrects them if needed.
+  \item \textbf{Verification.} A step test measures rise time, overshoot, settling time and
+        ripple; a speed sweep checks all motors at several speeds in both directions.
+  \item \textbf{Robot setup.} You choose how many motors the robot has, their names and their
+        order on the board, and the resolution of each encoder.
+  \item \textbf{Export.} Gains are saved as JSON and C header files and can be exported for
+        Arduino, STM32 HAL, MicroPython and ROS~2.
+  \item \textbf{Firmware upload.} The test firmware for ESP32 and Arduino boards is built into
+        the program. You pick your board and press \btn{Upload firmware}; no Arduino IDE or
+        PlatformIO is needed.
+  \item \textbf{Motor wiring.} You tell the program which motor driver you use and which pins
+        the motors and encoders are on; it sends this to the board, which stores it. The same
+        firmware therefore works with any robot.
+  \item \textbf{Simulator.} Every feature also works with simulated motors, without any hardware.
+\end{itemize}
+
+\section{What you need}
+
+\begin{itemize}
+  \item A Windows 10 or 11 computer (64-bit). Nothing needs to be installed.
+  \item For real motors: one of the supported boards (Table~\ref{tab:boards}), DC motors with
+        quadrature encoders, a motor driver (H-bridge) and a USB data cable.
+\end{itemize}
+
+\section{How this manual is organised}
+
+Chapter~\ref{ch:start} explains installation and the first start.
+Chapter~\ref{ch:concepts} explains, in plain terms, how the speed controller works and what
+each gain does; read it if PID control is new to you. Chapter~\ref{ch:window} is a tour of
+the window. Chapters~\ref{ch:robot} to~\ref{ch:deploy} follow the normal workflow: set up
+the robot, upload the firmware and enter the wiring, connect, tune, verify and deploy. Reference material (settings, shortcuts,
+protocol and file formats) is at the end.
+
+% =====================================================================
+\chapter{Installation and first start}\label{ch:start}
+
+\section{The portable program}
+
+\app{} is a portable program: it runs from any folder, including a USB flash drive, and does
+not need to be installed. Unpack \texttt{PIDTuner-\dots-win64-portable.zip} and you get a
+folder like this:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\texttt{PIDTuner.exe}  & The program. Double-click it to start. \\
+\texttt{firmware\_bin} & The prebuilt test firmware, one file per board type. \\
+\texttt{flash\_tools}  & \texttt{avrdude}, the upload tool for Arduino boards (the ESP32 tool is
+                         built into the program). \\
+\texttt{profiles}      & Example robot profiles. \\
+\texttt{data}          & Your settings, gains, profiles and reports. \\
+\texttt{drivers}       & Where to get USB drivers if Windows does not find your board. \\
+\texttt{\_internal}    & Files the program needs; do not change them. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Everything the program saves goes into \texttt{data}, and file locations are stored relative to
+the program folder, so the folder keeps working when the flash drive gets a different drive
+letter on another computer. Copy the whole folder to move it, never \texttt{PIDTuner.exe}
+alone.
+
+\begin{tip}[First start]
+Windows SmartScreen may warn the first time, because the program is not signed. Choose
+\textsf{More info\then Run anyway}. Some antivirus programs scan the program for a few seconds
+on its first start.
+\end{tip}
+
+\section{Starting the program}
+
+Double-click \texttt{PIDTuner.exe}. Without a board you can practise with simulated motors:
+start it from a command prompt in the program folder with
+
+\begin{lstlisting}
+PIDTuner.exe --sim              simulated 4-motor robot, no hardware needed
+PIDTuner.exe --port COM5        real board on serial port COM5
+\end{lstlisting}
+
+Developers who work with the source code start it with \texttt{python -m motor\_tuner} from
+the \texttt{host} folder instead; the options are the same.
+
+\begin{tip}[Start with the simulator]
+If you are new to the program, start with \texttt{--sim}. The simulated motors behave like
+real ones (dead-band, delay, encoder steps and noise), so you can practise every step in this
+manual safely.
+\end{tip}
+
+\subsection{Command-line options}
+
+The options are remembered, so you only need to give them once.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Option} & \textbf{Meaning} \\
+\midrule
+\texttt{--sim}                & Use simulated motors. \\
+\texttt{--sim-speed N}        & Run the simulation $N$ times faster than real time (10 or less recommended). \\
+\texttt{--port COM5}          & Serial port of the board. \\
+\texttt{--baud 115200}        & Baud rate (default 115200, as in the firmware). \\
+\texttt{--profile file.yaml}  & Load a robot profile (motor names, encoder resolution). \\
+\texttt{--theme light}        & Colour theme: \texttt{light}, \texttt{dark} or \texttt{auto}. \\
+\texttt{--no-connect}         & Start without connecting to the board. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The first steps with a real robot}
+
+\begin{enumerate}
+  \item \menu{File\then Robot Setup}: the number of motors, their names and order, and the
+        encoder resolution (Chapter~\ref{ch:robot}).
+  \item \menu{Board\then Upload Firmware}: pick your board and upload the test firmware
+        (Chapter~\ref{ch:board}).
+  \item \menu{Board\then Motor Wiring}: enter the motor driver and pins and write them to the
+        board.
+  \item Connect (Chapter~\ref{ch:connect}), lift the wheels, and tune (Chapter~\ref{ch:tune}).
+\end{enumerate}
+
+% =====================================================================
+\chapter{How speed control works}\label{ch:concepts}
+
+This chapter explains the ideas behind the program. You do not need it to use the
+autotune, but it makes the numbers on the screen much easier to understand.
+
+\section{The control loop}
+
+Every 50\,ms the firmware does the same four things for each motor:
+
+\begin{enumerate}
+  \item It reads the encoder and computes the speed in rpm.
+  \item It compares the speed with the \emph{target} speed. The difference is the
+        \emph{error}: $e = \text{target} - \text{speed}$.
+  \item It computes a motor command (PWM, from $-255$ to $+255$) from the error.
+  \item It sends the command to the motor driver, and prints one telemetry line to the
+        serial port.
+\end{enumerate}
+
+The command is computed with this formula:
+
+\begin{equation}
+  \text{PWM} \;=\; \underbrace{FF\cdot r + \text{Offset}}_{\text{feed-forward}}
+  \;+\; \underbrace{K_p\, e}_{\text{proportional}}
+  \;+\; \underbrace{K_i \!\int e\,dt}_{\text{integral}}
+  \;+\; \underbrace{K_d\,\frac{de}{dt}}_{\text{derivative}}
+\end{equation}
+
+where $r$ is the target speed in rpm. The result is limited to $\pm255$. When the target is
+zero, the output and the integral are reset to zero, so a stopped motor stays stopped.
+
+\section{What each gain does}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.2cm}X@{}}
+\toprule
+\textbf{Gain} & \textbf{Unit} & \textbf{Effect} \\
+\midrule
+$K_p$    & PWM per rpm of error & Reacts to the present error. Larger is faster, but too large
+                                   causes overshoot and oscillation. \\
+$K_i$    & PWM per (rpm$\cdot$s) & Adds up the error over time and removes the remaining
+                                   steady error. Too large causes slow oscillation and overshoot. \\
+$K_d$    & PWM per (rpm/s)      & Reacts to how fast the error changes. With encoder speed
+                                   measurement it mostly amplifies noise; usually left at 0. \\
+FF       & PWM per rpm of target & Feed-forward: the PWM the motor needs per rpm, applied
+                                   immediately, before any error exists. Speeds up the response. \\
+Offset   & PWM                  & The PWM needed just to overcome friction and the driver
+                                   dead-band (the motor does not move below it). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Forward and reverse gain sets}
+
+Motors and gearboxes rarely behave the same in both directions. The firmware therefore keeps
+two complete gain sets per motor: the \emph{forward} set is used when the target is positive,
+the \emph{reverse} set when it is negative. In the program you switch between them with the
+\btn{Fwd} / \btn{Rev} buttons in the gain editor.
+
+\section{Encoder resolution and speed steps}\label{sec:quant}
+
+The speed is measured by counting encoder pulses during one 50\,ms period. Because counts are
+whole numbers, the measured speed can only take certain values. With
+$\text{CPR}$ counts per revolution and a period $T$:
+
+\begin{equation}
+  \Delta n_{\min} = \frac{60}{\text{CPR}\cdot T}\ \text{rpm per count}
+\end{equation}
+
+With 748 counts per revolution and $T = 0.05$\,s, one count is 1.6\rpm. A motor running at a
+perfectly constant speed therefore still shows a ripple of 1.6 or 3.2\rpm{} on the plot.
+This is why the default ripple limit is 3.5\rpm{} (two counts), and why the derivative gain
+$K_d$ is normally not used.
+
+\section{Quality of a step response}\label{sec:metrics}
+
+To judge a set of gains, the program changes the target suddenly (a \emph{step}, normally
+from 0 to 30\rpm) and measures the response:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+\textbf{Quantity} & \textbf{Meaning} & \textbf{Default limit} \\
+\midrule
+Rise time (90\,\%) & Time until the speed first reaches 90\,\% of the target.        & $\le 0.50$\,s (target) \\
+Overshoot         & How far the speed goes past the target, in \% of the target.      & $\le 5$\,\% \\
+Settling time     & Time until the speed stays inside the tolerance band around the target. & $\le 1.00$\,s (target) \\
+Ripple (p-p)      & Peak-to-peak variation of the speed once settled.                 & $\le 3.5$\rpm \\
+Phase margin      & Predicted from the motor model: how far the loop is from oscillating. & $\ge 45^\circ$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Overshoot and ripple are hard limits: gains that exceed them are rejected by the autotune.
+Rise and settling time are targets: a slower response is accepted but marked.
+
+% =====================================================================
+\chapter{The main window}\label{ch:window}
+
+\screenshot{main_live}{The main window in the live view, with all four motors running at 40\,rpm.}
+
+Figure~\ref{fig:main_live} shows the main window. The left column holds the controls, the
+right side shows the results.
+
+\section{Left column}
+
+\paragraph{Motors.} Lists every motor with its current speed. Select one motor to work on it
+alone, or \field{All motors} to command all of them together. The header shows the robot's
+name and the \btn{Setup\dots} button, which opens the Robot Setup
+(Section~\ref{sec:robotsetup}).
+
+\paragraph{Setpoint.} Type a target speed in rpm and press \btn{Run} (or \key{Enter}).
+The buttons $-60 \dots +60$ set common targets in one click. \btn{Stop} sets the target to
+zero. The header shows which motor(s) the target goes to.
+
+\paragraph{Gains.} The five gains of the selected motor and direction. Each gain has a slider
+for quick changes and a box for exact values. A new value is sent to the board when you
+release the slider or press \key{Enter}. \btn{Fwd}/\btn{Rev} chooses the forward or reverse set.
+\begin{itemize}
+  \item \btn{Reset} returns the shown set to the firmware defaults.
+  \item \btn{Copy to Rev} copies the forward set to the reverse set (or the other way round).
+  \item \btn{Resend} sends all gains to the board again, for example after the board was reset.
+\end{itemize}
+When \field{All motors} is selected, an edit applies to every motor; the values shown are those
+of motor 1.
+
+\paragraph{Test \& tune.} Starts the automatic procedures: \btn{Autotune}, \btn{Step test}
+and \btn{Speed sweep}. \btn{Options\dots} opens the autotune settings. The line below
+summarises the current autotune method.
+
+\paragraph{STOP MOTORS.} The red button is the emergency stop. It sets every target to zero
+and aborts any running test. \key{Space} and \key{Esc} do the same from anywhere in the window.
+
+\section{Right side}
+
+\paragraph{Plot.} Two views, chosen with the \btn{Live} / \btn{Step response} tabs or
+\key{Ctrl+1} / \key{Ctrl+2}.
+\begin{itemize}
+  \item \textbf{Live} shows the measured speed of every motor and the target (dashed) over the
+        chosen \field{Time span}. Click a name in the legend to hide or show that motor. Move
+        the mouse over the plot to read exact values. Drag to pan, use the wheel to zoom;
+        \key{F}, \key{Home}, \key{Ctrl+0}, a double-click or \btn{Fit graph} brings the traces back into view (live and step-response figures, also while paused). \btn{Pause}
+        (\key{P}) freezes the plot.
+  \item \textbf{Step response} shows the last step test or autotune verification: the target
+        step, the tolerance band (dotted), the measured speed with each sample marked, and
+        labels for rise time, overshoot and settling time (Figure~\ref{fig:main_step}).
+\end{itemize}
+\btn{Save image\dots} saves the plot as a picture; \btn{Export CSV\dots} saves the live data.
+
+\paragraph{Step response characteristics.} The five quality numbers of
+Section~\ref{sec:metrics} for the last step of the selected motor, each with its limit and a
+mark: \textcolor{green!50!black}{\checkmark} within the limit, \textbf{!} outside a target,
+\textcolor{red!70!black}{\texttimes} outside a hard limit.
+
+\paragraph{Activity log.} Everything the program does, with times: connections, gains sent,
+test results and saved files. \btn{Save\dots} writes it to a text file. \key{Ctrl+J} hides or
+shows it.
+
+\paragraph{Status bar.} At the bottom: the last message, the connection (green dot when
+connected), the firmware version, and the safety state: \textsf{SAFE} when all targets are
+zero, \textsf{ARMED} when a motor may be driven.
+
+\screenshot{main_step}{The step response view after an autotune of motor FL. The labels mark
+the rise time and the settling time; the characteristics below show all five numbers.}
+
+\section{Menus and the command palette}
+
+All commands are in the menus \menu{File}, \menu{Connection}, \menu{Run}, \menu{View} and
+\menu{Help}. Press \key{Ctrl+K} to open the command palette: type part of a command's name
+and press \key{Enter} to run it. \key{F1} lists all keyboard shortcuts
+(Appendix~\ref{app:keys}).
+
+% =====================================================================
+\chapter{Setting up your robot}\label{ch:robot}
+
+Before tuning, tell the program what your robot looks like: how many motors it has, what they
+are called, in which order they are connected to the board, and how many encoder counts each
+wheel gives per revolution.
+
+\section{Robot Setup}\label{sec:robotsetup}
+
+Open \menu{File\then Robot Setup\dots} (\key{Ctrl+Shift+L}) or click \btn{Setup\dots} in
+the Motors panel.
+
+\screenshot[0.62\linewidth]{robot_setup}{Robot Setup for a four-motor skid-steer robot.}
+
+\begin{enumerate}
+  \item \field{Robot name}: shown in the Motors panel and in reports.
+  \item \field{Drive type}:
+    \begin{itemize}
+      \item \textbf{Differential drive}: the robot has a left side and a right side. You choose
+            the number of \field{Motors per side}: 1 gives LEFT, RIGHT; 2 gives FL, FR, RL, RR
+            (front/rear, left/right); 3 adds a middle pair; 4 gives L1, R1 \dots{} L4, R4.
+      \item \textbf{Custom}: any number of motors from 1 to 8, named M1, M2, \dots{} by default.
+            Use this for robots that are not driven by a left and a right side.
+    \end{itemize}
+  \item The \textbf{channel table} has one row per motor channel of the board. Row~1 is motor~1
+        on the board (commands \texttt{T1}, \texttt{P1}, \dots), row~2 is motor~2, and so on.
+        Type each motor's name in the order it is wired. For example, if your board's
+        channels are wired front-left, front-right, rear-right, rear-left, name the rows
+        FL, FR, RR, RL. \btn{Move up} / \btn{Move down} reorder the rows;
+        \btn{Default names} restores the standard names.
+  \item \field{Encoder CPR} and \field{PWM max} can be set per row, or the CPR for all motors at
+        once with \btn{Apply to all motors}. \btn{Measure / calculate\dots} opens the encoder
+        tool described in the next section.
+  \item Press \btn{Apply}. The motor list, the plot legend, the gains and the exports all use
+        the new names. The robot is loaded again the next time you start the program.
+\end{enumerate}
+
+Names may contain letters, digits and the underscore, up to 8 characters, and each motor needs
+its own name. \btn{Save as profile\dots} writes the setup to a YAML file
+(Appendix~\ref{app:profile}) that you can keep or share; \btn{Load profile\dots} reads one.
+
+\begin{tip}[Checking the order]
+After applying, select one motor, set a small target such as 20\rpm{} and check that the
+right wheel turns. If a different wheel moves, reorder the names.
+\end{tip}
+
+\section{Encoder resolution (CPR)}\label{sec:cpr}
+
+The \emph{CPR} (counts per revolution) is the number of encoder counts the board sees for one
+full turn of the wheel. It depends on the encoder, the counting mode and the gearbox. A wrong
+value makes every speed wrong by the same factor, so it is worth checking.
+
+Open \menu{Run\then Encoder CPR\dots} (\key{Ctrl+Shift+E}) or use
+\btn{Measure / calculate\dots} in Robot Setup. There are two ways to get the value.
+
+\subsection{Measuring by turning the wheels}
+
+\screenshot[0.62\linewidth]{cpr_measure}{Measuring the CPR. Here every wheel was turned ten
+times and gave 1440 counts per revolution, but the firmware still uses 748, so the dialog asks
+for a firmware update.}
+
+\begin{enumerate}
+  \item Lift the robot so that the wheels turn freely, and put a piece of tape on each wheel as
+        a mark.
+  \item Set \field{Turns per wheel} (10 is a good choice; more turns give a more accurate
+        result).
+  \item Press \btn{Start}. The motors are stopped and the counts are set to zero.
+  \item Turn each wheel by hand exactly that number of turns, slowly, in either direction. You
+        can turn the wheels one after another; each motor is counted separately.
+  \item Press \btn{Stop}. The \field{Measured CPR} column shows the result for every motor that
+        was turned.
+\end{enumerate}
+
+\paragraph{How it works.} The test firmware does not send raw encoder counts; it sends
+speeds, computed with the CPR stored on the board. Because the number of counts in each 50\,ms
+period is a whole number, the program can work back from every speed reading to the exact
+count. For this it needs the CPR the board currently uses, shown as \field{CPR on the board} in
+the dialog.
+
+\subsection{Calculating from the datasheet}
+
+\screenshot[0.62\linewidth]{cpr_datasheet}{Calculating the CPR from the encoder and gearbox data.}
+
+\begin{equation}
+  \text{CPR} = \text{PPR} \times \text{counted edges} \times \text{gear ratio}
+\end{equation}
+
+\begin{itemize}
+  \item \field{Encoder PPR}: pulses per revolution of the motor shaft, from the encoder datasheet.
+  \item \field{Counting}: how the board counts, as set by \field{Enc $\times$4} in
+        \menu{Board\then Motor Wiring}: x2 (both edges of channel A, the default) or x4 (both
+        edges of both channels, twice the resolution).
+  \item \field{Gear ratio}: motor turns per wheel turn; 1 if the encoder is on the wheel.
+\end{itemize}
+Example: an 11-pulse Hall encoder, x4 counting and a 17:1 gearbox give
+$11\times4\times17 = 748$.
+
+\subsection{Using the result}
+
+\btn{Use these values} writes the CPR into the robot profile. If the value differs from the
+CPR on the board, the dialog warns that the board's speeds are off and by how much. Open
+\menu{Board\then Motor Wiring}, press \btn{Write to board} to send the new CPR, and tune again:
+gains found with a wrong CPR are not valid. No firmware upload is needed.
+
+% =====================================================================
+\chapter{Board and firmware}\label{ch:board}
+
+The board runs a small test program, \texttt{PID\_TEST}. It reads the encoders, runs one speed
+controller per motor, takes commands from \app{} and reports the speeds. One firmware file
+serves every robot: the wiring (motor driver, pins, encoder resolution, motor names) is not
+compiled in but sent by \app{} and stored in the board's memory, where it survives a power-off.
+
+Both steps are in the \menu{Board} menu, which opens the \textsf{Board \& firmware} window.
+
+\section{Supported boards}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lXc@{}}
+\toprule
+\textbf{Board entry} & \textbf{Use it for} & \textbf{Motors} \\
+\midrule
+ESP32                         & ESP32 DevKit, WROOM / WROVER modules, NodeMCU-32S & 8 \\
+ESP32-S3 (UART / COM port)    & ESP32-S3 DevKitC plugged in at its \textsf{UART}/\textsf{COM} port (USB-serial chip) & 8 \\
+ESP32-S3, native USB port     & ESP32-S3 DevKitC plugged in at its \textsf{USB} port; S3 SuperMini, XIAO ESP32S3, N16R8 boards & 8 \\
+ESP32-C3 SuperMini            & ESP32-C3 boards with only one USB-C port & 6 \\
+ESP32-C3 DevKitM-1 / DevKitC-02 & ESP32-C3 boards with a USB-serial chip & 6 \\
+Arduino Uno / Nano            & ATmega328P boards, including CH340 clones & 4 \\
+Arduino Nano, old bootloader  & Most cheap Nano clones; try this if \textsf{Nano} fails & 4 \\
+Arduino Pro Mini              & 5\,V / 16\,MHz, with an FTDI adapter that has a DTR pin & 4 \\
+Arduino Mega 2560             & Mega 2560 and clones & 8 \\
+Arduino Leonardo / Micro      & ATmega32U4 boards, Pro Micro 5\,V & 4 \\
+\bottomrule
+\end{tabularx}
+\caption{Boards supported by the built-in firmware. STM32 boards are planned for a later
+version.}\label{tab:boards}
+\end{table}
+
+\begin{tip}[ESP32-S3 and ESP32-C3 with two USB sockets]
+Many ESP32-S3 boards have two USB sockets: one on a USB-serial chip (\textsf{UART} or \textsf{COM})
+and one on the chip's own USB (\textsf{USB}). The firmware answers on both, so you can upload and
+tune through either socket. Choose the entry that matches the socket you normally use; the other
+works too.
+\end{tip}
+
+\section{Uploading the firmware}\label{sec:upload}
+
+\screenshot[0.82\linewidth]{board_upload}{Uploading the firmware to an ESP32-S3.}
+
+\begin{enumerate}
+  \item Plug the board in with a USB \emph{data} cable (some cables only charge).
+  \item Open \menu{Board\then Upload Firmware} (\key{Ctrl+U}) and choose your board.
+  \item Choose the \field{COM port}. The list shows what each port probably is (for example
+        \textsf{CH340 USB-serial} or \textsf{ESP32 native USB}); \btn{Refresh} looks again after
+        you plug a board in.
+  \item Press \btn{Upload firmware}. The program disconnects from the board, uploads, and shows
+        the progress and the upload tool's messages in the log at the bottom.
+\end{enumerate}
+
+When the upload has finished, the board restarts and sends a short \texttt{\#INFO} line every
+two seconds saying that it has no wiring yet. Its motors stay off until you write a wiring.
+
+\begin{tip}[If the upload cannot connect]
+\begin{itemize}[leftmargin=*]
+  \item ESP32: hold the \textsf{BOOT} button, start the upload, release the button when the
+        progress bar moves.
+  \item Arduino Nano clones: choose \textsf{Arduino Nano, old bootloader}.
+  \item Leonardo / Micro: the board restarts into its bootloader on a new COM port for about
+        eight seconds; the program finds it. If it is missed, double-tap the reset button and
+        upload again at once.
+  \item No COM port at all: install the USB driver for the board's USB chip (see the
+        \texttt{drivers} folder; Windows 10/11 usually finds it by itself).
+\end{itemize}
+\end{tip}
+
+\section{Motor wiring}\label{sec:wiring}
+
+\screenshot[0.82\linewidth]{board_wiring}{The wiring of a two-wheel rover on an ESP32-S3.}
+
+Open \menu{Board\then Motor Wiring} (\key{Ctrl+Shift+W}). There is one row per motor, in the
+order and with the names from Robot Setup. For every motor:
+
+\begin{itemize}
+  \item \field{Driver}: the kind of motor driver. Table~\ref{tab:drivers} lists them.
+  \item \field{Pin 1}, \field{Pin 2}, \field{Pin 3}: the driver pins, as printed on the board:
+        \texttt{25} (ESP32 GPIO number or Arduino pin number) or \texttt{A3} (Arduino analog pin).
+        \field{Pin 3} is only used by drivers with three inputs.
+  \item \field{Enc A}, \field{Enc B}: the encoder channels.
+  \item \field{Enc $\times$4}: count both edges of both channels instead of both edges of A only.
+        This doubles the resolution, so the CPR doubles too.
+  \item \field{Reverse}: tick it if the wheel turns backwards for a positive target or the
+        measured speed is negative. It flips both the output and the measurement.
+  \item \field{CPR}: counts per wheel revolution, from Robot Setup or the CPR tool
+        (Section~\ref{sec:cpr}).
+\end{itemize}
+
+Below the table the program shows which pins are good on the selected board. \btn{Fill example
+wiring} fills in a typical wiring for the board as a starting point.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+\textbf{Driver entry} & \textbf{Typical modules} & \textbf{Pins 1, 2, 3} \\
+\midrule
+2-pin H-bridge, IN1 = PWM, IN2 = direction & Generic H-bridges driven as PWM + direction & IN1, IN2 \\
+PWM + DIR driver      & Cytron MD10C, MDD10A, most ``PWM/DIR'' boards & PWM, DIR \\
+2 PWM inputs          & DRV8833, L9110S, MX1508, BTS7960 (RPWM/LPWM) & IN1, IN2 \\
+EN + IN1 + IN2        & L298N, L293D, TB6612FNG (PWMA, AIN1, AIN2) & EN, IN1, IN2 \\
+\bottomrule
+\end{tabularx}
+\caption{Motor driver types. Any driver that fits one of these input schemes works.}\label{tab:drivers}
+\end{table}
+
+\paragraph{Writing to the board.} \btn{Write to board} checks the pins (unknown pins, pins used
+twice, too many motors for the board), sends the wiring together with the \field{Sample period}
+and \field{Target limit} settings, and stores it in the board's memory. An ESP32 restarts
+afterwards; reconnect if the program does not do it by itself. \btn{Read from board} loads the
+wiring stored on a board, for example on a different computer. \btn{Save in profile} keeps the
+wiring in the robot profile without writing it.
+
+\begin{warning}
+Lift the wheels before the first test after writing a wiring. A wrong pin or a reversed encoder
+can make a motor run at full power. Check that \key{Space} stops the motors.
+\end{warning}
+
+% =====================================================================
+\chapter{Connecting to the board}\label{ch:connect}
+
+\screenshot[0.62\linewidth]{settings_connection}{Connection settings.}
+
+Open \menu{Connection\then Settings\dots} (\key{Ctrl+,}), tab \field{Connection}:
+
+\begin{enumerate}
+  \item \field{Connect to}: \textsf{Serial port} for a real board, or \textsf{Simulation}.
+  \item \field{Serial port}: choose the board's port. \btn{Refresh} looks for new ports.
+  \item \field{Baud rate}: 115200, as in the firmware.
+  \item Press \btn{OK}. The program connects; \key{F5} reconnects at any time.
+\end{enumerate}
+
+When connected, the status bar shows a green dot and the firmware version, and the program
+sends the current gains to the board. The gains are not stored on the board; the program sends
+them again after every reconnect. The motor names are read from the first telemetry line
+unless a robot profile with the same number of motors is loaded.
+
+\begin{tip}[No data?]
+Close the Arduino serial monitor or any other program that uses the port; only one program
+can open it at a time. See also Chapter~\ref{ch:trouble}.
+\end{tip}
+
+% =====================================================================
+\chapter{Tuning}\label{ch:tune}
+
+\begin{warning}
+Lift the robot so that the wheels turn freely before running a test, an autotune or a speed
+sweep. Keep a hand near the keyboard: \key{Space} or \key{Esc} stops all motors at once.
+The program asks for confirmation before any test that spins the motors.
+\end{warning}
+
+\section{Autotune (recommended)}
+
+Select one motor or \field{All motors} and press \btn{Autotune} (\key{Ctrl+T}). A progress
+bar shows how far it is. For each selected motor, and for both directions when enabled, the
+autotune runs the steps below.
+
+\begin{enumerate}
+  \item \textbf{Identification.} The motor is driven open-loop with a few fixed PWM values
+        (150, 180 and 210 by default, plus extra steps aimed at low speeds) and its speed is
+        recorded. From these steps the program fits a \emph{first-order plus dead-time} model:
+        \begin{equation}
+          G(s) = \frac{K\,e^{-Ls}}{\tau s + 1}
+        \end{equation}
+        $K$ is the gain (rpm per PWM), $\tau$ the time constant (how quickly the speed
+        follows), $L$ the dead time (delay before anything happens). It also finds the PWM
+        needed to start moving, which becomes the \field{Offset}.
+  \item \textbf{Gain calculation.} PI gains are computed from the model with the selected
+        tuning rule (Section~\ref{sec:methods}). $K_d$ is set to zero.
+  \item \textbf{Verification.} A closed-loop step to the verification speed (30\rpm) is
+        run on the real motor and measured.
+  \item \textbf{Detuning.} If the overshoot or the ripple is above its limit, the gains are
+        reduced (multiplied by 0.75) and the step is repeated, up to three times.
+  \item \textbf{Feed-forward trials.} Steps are repeated with increasing feed-forward. A trial is
+        kept only if it is faster and still within the limits.
+\end{enumerate}
+
+The result of each step appears in the log, and the final verification is shown in the
+\textsf{Step response} view (Figure~\ref{fig:main_step}). By default, the gains are saved
+automatically when the autotune succeeds.
+
+\subsection{Tuning methods}\label{sec:methods}
+
+The method is chosen in \menu{Connection\then Settings\then Autotune} or with
+\btn{Options\dots}.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Method} & \textbf{Description} \\
+\midrule
+Ms-target (default) & Chooses the fastest PI gains whose \emph{sensitivity peak} $M_s$ stays at the
+                      target (1.4). $M_s$ measures robustness: the lower, the more tolerant the loop
+                      is to changes in the motor (load, battery voltage, wear). It is computed for the
+                      loop exactly as the board runs it every 50\,ms. Recommended. \\
+SIMC                & Skogestad's rules. The closed-loop time constant is
+                      $\tau_c = \max(2L,\ \text{factor}\times\tau)$; a smaller \field{SIMC $\tau_c$ factor}
+                      gives faster gains, but the $2L$ floor keeps the loop calm. \\
+SIMC-common         & SIMC with one shared closed-loop time constant for all motors, so all wheels
+                      respond equally fast. Useful for driving straight. Here
+                      $\tau_c = \max(k\,L,\ \text{factor}\times\tau)$ of the slowest motor, with $k$ from
+                      \field{SIMC $\tau_c \ge k\cdot L$}. \\
+IMC ($\lambda$)     & Internal-model-control tuning with an adjustable $\lambda$. \\
+AMIGO               & Åström--Hägglund's robust rule. \\
+Cohen--Coon         & Classic, aggressive rule; usually needs detuning. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Choosing the Ms target.} 1.3 gives very smooth, slightly slower control; 1.4 is the
+balanced default; 1.6 is faster but, with 50\,ms sampling and the encoder's speed steps, it already
+shows two-step ripple, overshoot near the 5\,\% limit, and leaves no room for the feed-forward
+speed-up. Values above about 1.8 usually oscillate. The SIMC defaults correspond to about
+$M_s = 1.35$, which is why SIMC and Ms-target 1.4 give similar results.
+
+\screenshot[0.62\linewidth]{settings_autotune}{Autotune settings.}
+
+\section{Tuning by hand}
+
+\begin{enumerate}
+  \item Select a motor and the \btn{Fwd} gain set.
+  \item Set $K_i$, $K_d$ and FF to 0 and Offset to the PWM at which the motor just starts to
+        turn.
+  \item Set a target (e.g.\ 30\rpm) and press \btn{Run}.
+  \item Increase $K_p$ until the speed reacts quickly without oscillating.
+  \item Increase $K_i$ until the remaining error disappears within about a second, without more
+        than a small overshoot.
+  \item Optionally add FF to speed up the response.
+  \item Check with a \btn{Step test}, then tune the \btn{Rev} set the same way (or use
+        \btn{Copy to Rev} as a starting point).
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}XX@{}}
+\toprule
+\textbf{What you see} & \textbf{What to change} \\
+\midrule
+Slow rise, speed creeps to the target      & Increase $K_p$, or add FF. \\
+Speed stays below the target               & Increase $K_i$ (or Offset). \\
+Large overshoot                            & Decrease $K_i$, then $K_p$. \\
+Fast oscillation around the target         & Decrease $K_p$; set $K_d$ to 0. \\
+Slow, large swings                         & Decrease $K_i$. \\
+Motor jerks at low speed or does not start & Increase Offset slightly. \\
+Ripple of 1--3\rpm{} that never goes away  & Normal: encoder steps (Section~\ref{sec:quant}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\chapter{Checking the result}\label{ch:verify}
+
+\section{Step test}
+
+\btn{Step test} (\key{Ctrl+R}) runs a closed-loop step to the verification speed, forwards and
+backwards, for the selected motor(s), with the gains currently on the board. The result is
+shown in the \textsf{Step response} view and in the characteristics panel, and each step is
+summarised in the log with a pass or check mark.
+
+\section{Speed sweep}
+
+\btn{Speed sweep} (\key{Ctrl+Shift+R}) runs all motors at several speeds (10, 20, 30, 50, 70
+and 100\rpm{} by default), forwards and backwards. A table then shows, for each speed, the
+error, overshoot and ripple of every motor, and the \emph{spread} between the wheels. A large
+spread (more than 2.5\rpm{} by default) means the wheels will not turn equally fast, and a
+differential robot will not drive straight.
+
+% =====================================================================
+\chapter{Saving and using the gains}\label{ch:deploy}
+
+\section{Gains files}
+
+\btn{File\then Save Gains} (\key{Ctrl+S}) writes two files:
+\begin{itemize}
+  \item \texttt{tuned\_gains.json}: all gains of all motors and directions. The program can load
+        it again with \menu{File\then Import Gains\dots} (\key{Ctrl+O}), or automatically at start.
+  \item \texttt{gains.h}: a C header with the same values, for your robot firmware.
+\end{itemize}
+The locations are set in \menu{Settings\then General}. In the portable program they are in
+the \texttt{data} folder unless you choose others.
+
+\section{Other formats}
+
+\menu{File\then Export Gains} writes the gains as:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Format} & \textbf{File} \\
+\midrule
+C/C++ header            & \texttt{gains.h} \\
+Arduino header          & \texttt{.h} for an Arduino sketch \\
+STM32 HAL               & \texttt{motor\_config.h} / \texttt{motor\_config.c} \\
+MicroPython             & \texttt{gains.py} \\
+ROS 2                   & \texttt{ros2\_control} YAML \\
+JSON                    & \texttt{.json} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Using the gains in your robot}
+
+{\sloppy The test firmware is only for tuning. Your robot's own firmware uses the gains from
+\texttt{tuned\_gains.json} or one of the exported files. Use the same control
+period (50\,ms), the same CPR and the same direction of every motor as during tuning,
+otherwise the gains do not fit.\par}
+
+\section{Reports}
+
+\menu{File\then Export Report} (\key{Ctrl+E}) writes a test report to the report folder:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{File} & \textbf{Contents} \\
+\midrule
+\texttt{pid\_report\_<robot>\_<id>.html} & Complete report with identification plots, model and gain
+                                           tables, step responses and the sweep table. \\
+\texttt{\dots .pdf}                      & The same report for printing. \\
+\texttt{\dots \_artifacts.zip}           & Every gains format, the telemetry as CSV, and the session data. \\
+\texttt{\dots \_session.json}            & Raw data; \texttt{pid-tuner-report session.json -o out/}
+                                           rebuilds the report later. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The PDF is made with WeasyPrint if it is installed, otherwise with Microsoft Edge or Google
+Chrome. The \field{Operator} name from \menu{Settings\then General} is printed in the report.
+
+% =====================================================================
+\chapter{Settings reference}\label{ch:settings}
+
+All settings are in \menu{Connection\then Settings\dots} (\key{Ctrl+,}) and are kept between
+sessions.
+
+\subsection*{Connection}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\field{Connect to}        & Serial port or simulation. \\
+\field{Serial port}, \field{Baud rate} & Port and speed of the board. \\
+\field{Simulation speed}  & How much faster than real time the simulation runs. \\
+\field{Sample period}     & Control period of the board, 0.050\,s. Sent to the board with \btn{Write to board}. \\
+\field{Target limit}      & Highest target speed the program will send; also sent with \btn{Write to board}. \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Autotune}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\field{Method}, \field{Target Ms} & Tuning rule and its robustness target, default 1.4 (Section~\ref{sec:methods}). \\
+\field{SIMC $\tau_c$ factor} & SIMC and SIMC-common: $\tau_c \ge$ factor $\times\,\tau$ (default 0.25; lower is faster). \\
+\field{SIMC $\tau_c \ge k\cdot L$} & SIMC-common only: $\tau_c \ge k \times$ dead time (default 1.25). Plain SIMC uses $2L$. \\
+\field{Test PWMs}         & Open-loop PWM values used for identification (150, 180, 210). \\
+\field{Adaptive levels}   & Add identification steps aimed at the given low speeds (15, 35\rpm). \\
+\field{Step duration}, \field{Coast between steps} & Length of each test step and of the pause between steps. \\
+\field{Verification speed}& Target of the verification step (30\rpm). \\
+\field{Max overshoot}, \field{Max ripple} & Hard limits for accepting gains (5\,\%, 3.5\rpm). \\
+\field{Detune factor}, \field{Max detune rounds} & How strongly and how often gains are reduced when a limit is exceeded. \\
+Feed-forward trials       & FF values tried after tuning, as fractions of $1/K$. \\
+Reverse                   & Also tune the reverse gain set. \\
+Sweep speeds, spread      & Speeds of the speed sweep and the allowed spread between wheels. \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{General}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\field{Gains file}        & Location of \texttt{tuned\_gains.json}; optionally loaded at start. \\
+\field{Gains C header}    & Where \texttt{gains.h} is written; empty means next to the JSON file. \\
+Save after autotune       & Save gains automatically after a successful autotune. \\
+\field{Report folder}, \field{Operator} & Where reports go and whose name they carry. \\
+\field{Theme}             & Light, dark, or follow the operating system. \\
+\bottomrule
+\end{tabularx}
+
+% =====================================================================
+\chapter{Safety}
+
+\begin{warning}
+\begin{itemize}[leftmargin=*]
+  \item Always lift the wheels before an autotune, a step test or a speed sweep.
+  \item Before the first test, check that \key{Space} stops the motors.
+  \item Check the encoder direction: a positive target must give a positive speed. If it does
+        not, the loop pushes the motor the wrong way and it runs away at full power. Tick
+        \field{Reverse} for that motor in \menu{Board\then Motor Wiring} and write it to the board.
+  \item Keep the program's \field{Target limit} suitable for your motors and robot.
+  \item The status bar shows \textsf{ARMED} whenever a motor may be driven.
+\end{itemize}
+\end{warning}
+
+% =====================================================================
+\chapter{Troubleshooting}\label{ch:trouble}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{10.3cm}@{}}
+\toprule
+\textbf{Problem} & \textbf{What to do} \\
+\midrule
+\endhead
+Cannot open the serial port     & Close other programs that use it (Arduino IDE serial monitor,
+                                  PlatformIO monitor). Check the port in Settings and press \key{F5}. \\
+Connected but no data           & Check the baud rate (115200) and that the board runs the test
+                                  firmware (Section~\ref{sec:upload}). Press the board's reset button
+                                  and reconnect with \key{F5}. \\
+Connected, but \texttt{cfg=none}  & The board has no wiring yet: \menu{Board\then Motor Wiring\then
+                                  Write to board}. \\
+Upload fails                    & See the tips in Section~\ref{sec:upload}: \textsf{BOOT} button on
+                                  ESP32, \textsf{old bootloader} entry for Nano clones, a data cable,
+                                  the USB driver. \\
+A motor runs away at full speed & Press \key{Space}. The encoder direction is reversed: tick
+                                  \field{Reverse} for that motor in Motor Wiring and write to the board.
+                                  If it still runs away, swap \field{Enc A} and \field{Enc B}. \\
+A motor does not move           & Check the driver type and pins in Motor Wiring, the driver's
+                                  power supply and its enable / standby pin (TB6612FNG: STBY high). \\
+The wrong wheel turns           & The names do not match the wiring: reorder them in Robot Setup. \\
+Speeds look too high or too low & The CPR is wrong: measure it (Section~\ref{sec:cpr}) and write
+                                  it to the board in Motor Wiring. \\
+Autotune fails: motor does not move & The test PWMs are too low for this motor: raise them in the
+                                  autotune settings. Check the motor power supply. \\
+Autotune keeps detuning         & Ripple or overshoot limit too strict for the encoder resolution;
+                                  check the CPR and the ripple limit. \\
+Constant 1--3\rpm{} ripple      & Normal encoder quantisation (Section~\ref{sec:quant}). \\
+Gains lost after board reset    & The test firmware does not store gains: press \btn{Resend}, or
+                                  reconnect with \key{F5}. \\
+PDF report missing              & Install Microsoft Edge or Google Chrome, or WeasyPrint. \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\appendix
+
+\chapter{Keyboard shortcuts}\label{app:keys}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Keys} & \textbf{Action} \\
+\midrule
+\key{Space} or \key{Esc}            & \textbf{Emergency stop} \\
+\key{Ctrl+T}                        & Autotune \\
+\key{Ctrl+R}                        & Step test \\
+\key{Ctrl+Shift+R}                  & Speed sweep \\
+\key{Ctrl+S} / \key{Ctrl+O}         & Save gains / import gains \\
+\key{Ctrl+E}                        & Export report \\
+\key{Ctrl+L}                        & Load robot profile \\
+\key{Ctrl+Shift+L}                  & Robot setup \\
+\key{Ctrl+Shift+E}                  & Encoder CPR \\
+\key{F5}                            & Connect / reconnect \\
+\key{Ctrl+,}                        & Settings \\
+\key{P}                             & Pause / resume the live plot \\
+\key{F} / \key{Home} / \key{Ctrl+0} / double-click & Fit graph to the traces \\
+\key{Ctrl+1} / \key{Ctrl+2}         & Live view / step response view \\
+\key{Ctrl+J}                        & Show / hide the activity log \\
+\key{Ctrl+Shift+S}                  & Save plot snapshot \\
+\key{Ctrl+K}                        & Command palette \\
+\key{F1}                            & Shortcut list \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\chapter{Serial protocol of PID\_TEST}
+
+You do not need this to use the program, but it helps when testing the firmware with a plain
+serial monitor. Commands are one line each: a letter, a motor selector (\texttt{1} to the number of
+motors, or \texttt{A} for all) and a value.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX l@{}}
+\toprule
+\textbf{Command} & \textbf{Meaning} & \textbf{Example} \\
+\midrule
+\texttt{T}                     & Target speed in rpm (closed loop)            & \texttt{TA30} \\
+\texttt{P I D F B}             & Forward $K_p$, $K_i$, $K_d$, FF, Offset      & \texttt{P1 2.0} \\
+\texttt{p i d f b}             & The same for the reverse set                 & \texttt{p1 2.0} \\
+\texttt{M}                     & Open-loop PWM (used for identification)      & \texttt{M2 150} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Every 50\,ms the board prints one telemetry line:
+\begin{lstlisting}
+Target:30.00 FL:29.80 FR:30.10 RL:29.90 RR:30.00
+\end{lstlisting}
+
+\section*{Configuration commands}
+
+Lines that start with \texttt{\#} change the stored wiring. \app{} sends them for you with
+\btn{Write to board}; they are listed here for testing with a serial monitor.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Command} & \textbf{Meaning} \\
+\midrule
+\texttt{\#?}                    & Show board, firmware version and the stored wiring
+                                  (\texttt{\#INFO}, one \texttt{\#M} line per motor, \texttt{\#END}). \\
+\texttt{\#N 4}                  & Number of motors. \\
+\texttt{\#G 50 120}             & Control period in ms and target limit in rpm. \\
+\texttt{\#M1 FL 0 25 26 - 32 33 1 2 748} & Motor 1: name, driver code (0--3, Table~\ref{tab:drivers}
+                                  in that order), pins 1--3, encoder A and B, direction
+                                  (\texttt{1} or \texttt{-1}), encoder mode (\texttt{2} or \texttt{4}), CPR. \\
+\texttt{\#W}                    & Check and store the wiring (ESP32 then restarts). \\
+\texttt{\#C}                    & Check the wiring without storing it (\texttt{\#OK} or the errors). \\
+\texttt{\#X}                    & Erase the stored wiring. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\chapter{Robot profile file}\label{app:profile}
+
+A robot profile is a YAML text file. Robot Setup writes it for you, but it can also be edited
+by hand. The order of the motors is the firmware channel order.
+
+\begin{lstlisting}
+robot_name: "MyBot"
+firmware: "pid_test_v1"
+drive: "differential"          # or "custom"
+motors:                        # list order = firmware channel order
+  - { id: "1", name: "FL", cpr: 748, driver: "h_bridge", pwm_max: 255 }
+  - { id: "2", name: "FR", cpr: 748, driver: "h_bridge", pwm_max: 255 }
+  - { id: "3", name: "RR", cpr: 748, driver: "h_bridge", pwm_max: 255 }
+  - { id: "4", name: "RL", cpr: 748, driver: "h_bridge", pwm_max: 255 }
+\end{lstlisting}
+
+Examples are in the \texttt{profiles} folder: \texttt{quad\_4wd} (four-wheel skid steer) and
+\texttt{rover\_diff} (two-wheel rover).
+
+\vspace{2em}
+\begin{center}\small\color{black!60}
+SIMC tuning: S.~Skogestad (2003). Relay autotuning and AMIGO: K.~J.~Åström and T.~Hägglund.
+\end{center}
+
+\end{document}
